@@ -36,13 +36,11 @@ class MNISTClassifier(eqx.Module):
         keys = jax.random.split(key, len(layer_sizes) - 1)
 
         self.layers = []
+        # Construct the layers using random weights
         for i, k in enumerate(keys):
             n_in = layer_sizes[i]
-
-            # start with a normal Linear layer
             layer = eqx.nn.Linear(n_in, layer_sizes[i + 1], key=k)
 
-            # Nielsen-style initialization
             w_key, b_key = jax.random.split(k)
             weight = jax.random.normal(w_key, (layer_sizes[i + 1], n_in))
             bias = jax.random.normal(b_key, (layer_sizes[i + 1],))
@@ -54,7 +52,7 @@ class MNISTClassifier(eqx.Module):
             self.layers.append(layer)
 
     def __call__(self, x: "jax.Array") -> "jax.Array":
-        """Forward pass through the network.
+        """Forward pass through the network using a sigmoid activation function.
 
         Parameters
         ----------
@@ -71,12 +69,8 @@ class MNISTClassifier(eqx.Module):
             x = jax.nn.sigmoid(layer(x))
         return x.reshape(-1, 1)
 
-    # ----------------------------
-    # Training Utilities
-    # ----------------------------
-
     def loss_fn(self, params: "MNISTClassifier", x: "jax.Array", y: "jax.Array") -> "jax.Array":
-        """Cross-entropy loss.
+        """Mean squared error loss
 
         Parameters
         ----------
@@ -90,7 +84,7 @@ class MNISTClassifier(eqx.Module):
         Returns
         -------
         jax.Array
-            Scalar loss value.
+            Scalar loss value
         """
         pred = params(x).reshape(-1, 1)
         return 0.5 * jnp.sum((pred - y) ** 2)
